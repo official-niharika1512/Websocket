@@ -1,0 +1,195 @@
+Socket.IO — Namespaces & Rooms Cheat Sheet
+1. Namespace
+
+A namespace creates a separate communication channel on the same Socket.IO server.
+
+Think:
+
+Namespace = separate area/channel of your Socket.IO application
+
+io.of("/chat")
+io.of("/admin")
+io.of("/notifications")
+
+Clients connect to a specific namespace:
+
+const socket = io("/chat");
+Basic namespace
+const io = new Server(server);
+
+
+const chat = io.of("/chat");
+
+
+chat.on("connection", (socket) => {
+  console.log("User connected to chat");
+});
+
+Client:
+
+const socket = io("http://localhost:3000/chat");
+Namespace-specific events
+const admin = io.of("/admin");
+
+
+admin.on("connection", (socket) => {
+  socket.on("ban-user", (userId) => {
+    // ...
+  });
+});
+
+The /admin namespace has its own connections and event handling.
+
+2. Room
+
+A room is a group of sockets inside a namespace.
+
+Think:
+
+Room = group of connected clients
+
+Example:
+
+Namespace: /chat
+
+
+Rooms:
+   ├── room-123
+   │    ├── Socket A
+   │    ├── Socket B
+   │
+   └── room-456
+        ├── Socket C
+        └── Socket D
+Join a room
+socket.join("room-123");
+Leave a room
+socket.leave("room-123");
+Send to a room
+io.to("room-123").emit("message", "Hello");
+
+Only sockets in room-123 receive it.
+
+|                             | Namespace                      | Room                        |
+| --------------------------- | ------------------------------ | --------------------------- |
+| Purpose                     | Separate communication channel | Group sockets               |
+| Example                     | `/admin`                       | `room-123`                  |
+| Client explicitly connects? | Yes                            | No                          |
+| Created using               | `io.of()`                      | `socket.join()`             |
+| Has separate connections?   | Yes                            | No                          |
+| Can contain rooms?          | Yes                            | Yes                         |
+| Typical use                 | Admin/chat/notifications       | Chat conversation/game/team |
+
+
+. Broadcasting
+Send to everyone in namespace
+io.emit("message", data);
+Send to everyone except current socket
+socket.broadcast.emit("message", data);
+Send to a room
+io.to("room-123").emit("message", data);
+Send to room except current socket
+socket.to("room-123").emit("message", data);
+5. Namespace + Room Together
+
+This is where they become really useful.
+
+const chat = io.of("/chat");
+chat.on("connection", (socket) => {
+  socket.on("join-room", (roomId) => {
+    socket.join(roomId);
+  });
+  socket.on("message", ({ roomId, message }) => {
+    chat.to(roomId).emit("message", message);
+  });
+
+
+});
+
+6. Default Namespace
+
+Socket.IO automatically provides:
+/
+So:
+
+io.on("connection", socket => {
+});
+is equivalent to listening on the default namespace.
+
+Client:
+
+const socket = io();
+
+
+7. Multiple Namespaces
+const chat = io.of("/chat");
+const admin = io.of("/admin");
+
+
+chat.on("connection", socket => {
+  console.log("Chat user");
+});
+
+admin.on("connection", socket => {
+  console.log("Admin user");
+});
+
+Clients:
+const chatSocket = io("/chat");
+const adminSocket = io("/admin");
+
+These are logically separate connections.
+
+8. Socket's Own Room
+
+Every socket automatically gets a room whose name is its socket ID.
+console.log(socket.id);
+
+For example:
+
+socket.id = "abc123"
+
+The socket automatically belongs to:
+abc123
+
+Therefore:
+
+io.to(socket.id).emit("message", data);
+can send a message specifically to that socket.
+
+This is also useful for private messaging:
+io.to(userSocketId).emit("private-message", message);
+
+
+// Namespace
+io.of("/chat")
+
+// Connection
+io.on("connection", callback)
+
+// Join
+socket.join("room")
+
+// Leave
+socket.leave("room")
+
+// Everyone
+io.emit("event", data)
+
+// Room
+io.to("room").emit("event", data)
+
+// Room except current socket
+socket.to("room").emit("event", data)
+
+// Everyone except current socket
+socket.broadcast.emit("event", data)
+
+// Socket-specific
+io.to(socket.id).emit("event", data)
+
+// Get sockets in room
+await io.in("room").fetchSockets()
+
+// Socket's rooms
+socket.rooms

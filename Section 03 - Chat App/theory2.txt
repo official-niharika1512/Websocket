@@ -1,0 +1,118 @@
+Emit:-
+The general syntax of emit() is:
+
+socket.emit(eventName, data?, acknowledgementCallback?)
+
+There are three possible parameters:
+
+Parameter	Required?	Description
+eventName	✅ Yes	Name of the event
+data	❌ Optional	Data sent with the event (can be any serializable value)
+acknowledgementCallback	❌ Optional	Function called when the receiver acknowledges the event
+1. Event Name (Required)
+
+The first parameter is always the event name.
+
+socket.emit("chat");
+
+Server:
+
+socket.on("chat", () => {
+    console.log("Chat event received");
+});
+2. Sending Data
+
+You can send almost any serializable JavaScript value.
+
+String
+socket.emit("message", "Hello");
+
+Server:
+
+socket.on("message", (msg) => {
+    console.log(msg);
+});
+
+Output:
+
+Hello
+Number
+socket.emit("score", 100);
+Boolean
+socket.emit("online", true);
+Array
+socket.emit("numbers", [1, 2, 3]);
+Object (Most Common)
+socket.emit("chat", {
+    user: "Niharika",
+    message: "Hello"
+});
+
+Server:
+
+socket.on("chat", (data) => {
+    console.log(data.user);
+    console.log(data.message);
+});
+
+Output:
+
+Niharika
+Hello
+3. Multiple Parameters
+
+Unlike HTTP, Socket.IO lets you send multiple arguments.
+
+Client:
+
+socket.emit("chat", "Niharika", "Hello", 25);
+
+Server:
+
+socket.on("chat", (name, message, age) => {
+    console.log(name);
+    console.log(message);
+    console.log(age);
+});
+
+Output:
+
+Niharika
+Hello
+25
+
+Although this works, many teams prefer sending a single object because it's easier to extend later.
+
+Instead of:
+
+socket.emit("chat", "Niharika", "Hello", 25);
+
+prefer:
+
+socket.emit("chat", {
+    name: "Niharika",
+    message: "Hello",
+    age: 25
+});
+4. Acknowledgement Callback
+
+This is like sending a request and waiting for a response.
+
+Client:
+
+socket.emit("saveUser", {
+    name: "Niharika"
+}, (response) => {
+    console.log(response);
+});
+
+Server:
+
+socket.on("saveUser", (user, callback) => {
+    // Save user...
+
+    callback({
+        success: true,
+        id: 101
+    });
+});

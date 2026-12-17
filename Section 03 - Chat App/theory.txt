@@ -1,0 +1,729 @@
+A common source of confusion is that Socket.IO and ws (or the browser's native WebSocket) are not the same thing.
+
+WebSocket is a standard protocol (RFC 6455).
+ws is a Node.js library that implements the WebSocket protocol.
+Socket.IO is a higher-level library that usually uses WebSockets underneath but defines its own protocol and adds many features.
+
+Think of it like this:
+
+                Your Application
+                       │
+          ┌────────────┴─────────────┐
+          │                          │
+      Socket.IO                  Native WebSocket
+          │                          │
+    Socket.IO Protocol         WebSocket Protocol
+          │                          │
+               TCP Connection
+
+A Socket.IO client cannot directly communicate with a plain WebSocket (ws) server, because they speak different application protocols.
+
+What is ws?
+
+ws is one of the most popular Node.js libraries for implementing standard WebSockets.
+
+Server:
+
+const WebSocket = require("ws");
+
+const server = new WebSocket.Server({
+    port: 8080
+});
+
+server.on("connection", (socket) => {
+    socket.on("message", (message) => {
+        console.log(message.toString());
+    });
+});
+
+Browser:
+
+const socket = new WebSocket("ws://localhost:8080");
+
+This is pure WebSocket.
+
+No extra protocol.
+
+No additional features.
+
+What is Socket.IO?
+
+Socket.IO provides a much richer API.
+
+Server:
+
+const { Server } = require("socket.io");
+
+const io = new Server(3000);
+
+io.on("connection", (socket) => {
+
+    socket.on("chat", (message) => {
+        console.log(message);
+    });
+
+});
+
+Client:
+
+import { io } from "socket.io-client";
+
+const socket = io("http://localhost:3000");
+socket.emit("chat", "Hello");
+Notice how you work with named events instead of raw messages.
+
+| Feature                         | `ws` / Native WebSocket | Socket.IO                 |
+| ------------------------------- | ----------------------- | ------------------------- |
+| Standard WebSocket              | ✅                       | ❌ (uses its own protocol) |
+| Event names                     | ❌                       | ✅                         |
+| Automatic reconnect             | ❌                       | ✅                         |
+| Rooms                           | ❌                       | ✅                         |
+| Namespaces                      | ❌                       | ✅                         |
+| Broadcasting                    | ❌                       | ✅                         |
+| Acknowledgements                | ❌                       | ✅                         |
+| Middleware                      | ❌                       | ✅                         |
+| Binary data                     | ✅                       | ✅                         |
+| Lower overhead                  | ✅                       | ❌                         |
+| Works with any WebSocket server | ✅                       | ❌                         |
+
+
+| Aspect                          | `ws` (WebSocket)                         | Socket.IO                                        |
+| ------------------------------- | ---------------------------------------- | ------------------------------------------------ |
+| Type                            | WebSocket implementation                 | Real-time framework                              |
+| Protocol                        | Standard WebSocket                       | Custom Socket.IO protocol                        |
+| Browser API compatible          | ✅                                        | ❌                                                |
+| Performance                     | Higher                                   | Slightly lower                                   |
+| Automatic reconnect             | ❌                                        | ✅                                                |
+| Rooms                           | ❌                                        | ✅                                                |
+| Broadcasting                    | ❌                                        | ✅                                                |
+| Namespaces                      | ❌                                        | ✅                                                |
+| Middleware                      | ❌                                        | ✅                                                |
+| Event system                    | Manual                                   | Built-in                                         |
+| Cross-language interoperability | Excellent (any WebSocket implementation) | Requires a Socket.IO implementation on both ends |
+
+Rule of thumb
+Choose ws when you need maximum performance, interoperability, or want to work directly with the WebSocket standard.
+Choose Socket.IO when you want developer productivity and built-in features like reconnection, rooms, namespaces, broadcasting, middleware, and acknowledgements with minimal extra code.
+
+
+Common methods:-
+
+| Method                    | Description                        |
+| ------------------------- | ---------------------------------- |
+| `io()`                    | Connect a client                   |
+| `io.on("connection")`     | Listen for new connections         |
+| `socket.emit()`           | Send an event to one client        |
+| `socket.on()`             | Listen for an event                |
+| `io.emit()`               | Send to all connected clients      |
+| `socket.broadcast.emit()` | Send to everyone except the sender |
+| `socket.join()`           | Add a client to a room             |
+| `io.to(room).emit()`      | Send to a specific room            |
+| `socket.on("disconnect")` | Handle disconnection               |
+
+
+Key Takeaways
+Socket.IO is an event-driven real-time communication library.
+Communication revolves around emit() (send an event) and on() (listen for an event).
+Each client gets its own socket object when it connects.
+The io object represents the entire server and can communicate with all connected clients.
+Built-in features like automatic reconnection, rooms, broadcasting, and acknowledgements make it much easier to build real-time applications than using native WebSockets alone.
+
+Socket.IO does not require Express. It only needs an HTTP server because the WebSocket handshake starts as an HTTP request.
+
+Option 1: Socket.IO without Express (Pure Node.js)
+
+This uses Node's built-in http module.
+
+const http = require("http");
+const { Server } = require("socket.io");
+
+// Create an HTTP server
+const server = http.createServer();
+
+// Attach Socket.IO to the HTTP server
+const io = new Server(server);
+
+io.on("connection", (socket) => {
+    console.log("Client connected");
+
+    socket.emit("welcome", "Hello Client");
+
+    socket.on("chat", (message) => {
+        console.log(message);
+    });
+
+    socket.on("disconnect", () => {
+        console.log("Client disconnected");
+    });
+});
+
+// Start listening
+server.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+
+Why do we still need an HTTP server?
+
+Because the browser first sends an HTTP Upgrade request.
+GET /socket.io/
+
+Connection: Upgrade
+Upgrade: websockets
+That request has to reach an HTTP server first.
+
+After the upgrade:
+
+HTTP
+↓
+WebSocket
+↓
+Socket.IO
+
+Option 2: Socket.IO with Express
+
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+
+const app = express();
+
+// Create HTTP server using Express app
+const server = http.createServer(app);
+
+// Attach Socket.IO
+const io = new Server(server);
+
+// REST API
+app.get("/", (req, res) => {
+    res.send("Hello Express");
+});
+
+// Socket.IO
+io.on("connection", (socket) => {
+
+    console.log("Connected");
+
+    socket.on("chat", (message) => {
+        console.log(message);
+    });
+
+});
+
+server.listen(3000);
+
+Life of a Socket.IO Connection
+Browser
+
+↓
+
+HTTP Server
+
+↓
+
+Upgrade to WebSocket
+
+↓
+
+Socket.IO
+
+↓
+
+connection event
+
+↓
+
+chat
+
+↓
+
+typing
+
+↓
+
+notification
+
+↓
+
+disconnect
+
+///////////////// Client /////////
+
+Complete Flow
+Browser
+      │
+      │ io()
+      ▼
+Socket.IO Server
+
+connection
+
+      │
+      ▼
+messageFromServer
+
+      │
+      ▼
+Client receives
+
+      │
+      ▼
+messageFromClient
+
+      │
+      ▼
+Server receives
+
+Complete Client Code
+// Connect to server
+const socket = io();
+
+// Connected
+socket.on("connect", () => {
+    console.log("Connected!");
+    console.log(socket.id);
+});
+
+// Receive message
+socket.on("messageFromServer", (data) => {
+    console.log("Server:", data);
+});
+
+// Send message
+socket.emit("messageFromClient", {
+    name: "Niharika",
+    text: "Hello Server!"
+});
+
+In a React Application
+
+Instead of loading the script tag, install the client package:
+
+npm install socket.io-client
+
+Best Practices Checklist
+
+✅ Create one socket instance per client.
+✅ Register listeners once.
+✅ Remove listeners with off() when components unmount.
+✅ Treat every reconnect as a new connection.
+✅ Don't store business logic against socket.id.
+✅ Rejoin rooms after reconnect.
+✅ Handle disconnect gracefully.
+✅ Validate all client data on the server.
+
+=============== Pitfalls ==================
+
+1. Registering event listeners multiple times ⭐⭐⭐⭐⭐
+
+This is the most common bug.
+
+❌ Wrong
+button.addEventListener("click", () => {
+
+    socket.on("message", (data) => {
+        console.log(data);
+    });
+
+});
+
+Every button click adds another listener.
+Click 1 → 1 listener
+Click 2 → 2 listeners
+Click 3 → 3 listeners
+
+Server sends one message:
+Hello
+↓
+Console
+Hello
+Hello
+Hello
+
+✅ Correct
+
+Register listeners once.
+
+socket.on("message", (data) => {
+    console.log(data);
+});
+
+2. React useEffect pitfall ⭐⭐⭐⭐⭐
+
+Wrong:
+
+useEffect(() => {
+    socket.on("chat", handler);
+});
+
+Runs on every render.
+
+Correct:
+useEffect(() => {
+    socket.on("chat", handler);
+    return () => {
+        socket.off("chat", handler);
+    };
+
+}, []);
+
+Always clean up listeners.
+
+3. Creating multiple socket connections ⭐⭐⭐⭐⭐
+
+Wrong:
+
+function sendMessage() {
+    const socket = io();
+}
+
+Every click creates a new connection.
+
+Click 1
+↓
+Socket 1
+
+Click 2
+↓
+Socket 2
+
+Click 3
+↓
+Socket 3
+
+Now your server has three clients instead of one.
+
+Correct:
+
+const socket = io();
+
+Create one socket and reuse it.
+
+4. Understanding connection vs reconnect ⭐⭐⭐⭐⭐
+
+People think:
+
+io.on("connection", ...) runs only once.
+
+It actually runs every time a client establishes a connection, including after a reconnect.
+
+Example:
+
+Connected
+↓
+Wi-Fi Lost
+↓
+Reconnect
+↓
+connection fires again
+
+Server:
+
+io.on("connection", (socket) => {
+    console.log("Connected");
+
+});
+
+Console:
+
+Connected
+Disconnected
+Connected
+
+This is expected.
+
+5. Socket IDs change after reconnect ⭐⭐⭐⭐⭐
+
+Many beginners assume:
+
+socket.id never changes. It does.
+
+Example:
+
+Connection 1
+Socket ID
+abc123
+
+Internet disconnects.
+Reconnect:
+Socket ID
+xyz789
+
+A reconnect creates a new connection, so it receives a new socket ID.
+Don't use socket.id as your permanent user identifier. If you need to identify users across reconnects, use authentication (JWT, session, etc.) or your own user ID.
+
+6. Disconnect does not always mean logout
+socket.on("disconnect", () => {
+
+});
+
+Disconnect happens when:
+Refresh page
+Close tab
+Wi-Fi drops
+Laptop sleeps
+Server restarts
+
+Not necessarily because the user logged out.
+
+7. Automatic reconnect
+
+Socket.IO automatically retries.
+
+Connected
+↓
+Network Lost
+↓
+Retry
+↓
+Retry
+↓
+Connected
+
+Usually you don't need:
+
+setInterval(connectAgain)
+
+Socket.IO already handles it.
+
+8. Emitting before connection
+
+Wrong:
+
+const socket = io();
+
+socket.emit("chat", "Hello");
+If the connection hasn't been established yet, Socket.IO will generally queue the event and send it once connected. While this often works, it's better for important initialization logic to know when the connection is ready.
+
+Better:
+
+socket.on("connect", () => {
+    socket.emit("joinRoom");
+});
+
+9. Server memory leaks
+
+Wrong:
+
+io.on("connection", (socket) => {
+    someEmitter.on("event", () => {
+    });
+
+});
+
+Every client adds another listener.
+If never removed:
+100 clients
+↓
+100 listeners
+↓
+Memory grows
+
+Always clean up external listeners when a socket disconnects.
+
+10. Broadcasting confusion
+socket.emit()
+↓
+Only one client.
+
+socket.broadcast.emit()
+↓
+Everyone except sender.
+
+io.emit()
+↓
+Everyone including sender.
+
+Many beginners mix these up.
+
+
+Useful events:
+
+socket.on("connect", () => {
+
+});
+
+socket.on("disconnect", () => {
+
+});
+
+socket.io.on("reconnect_attempt", () => {
+
+});
+
+14. Don't trust the client
+
+Wrong:
+
+socket.emit("admin", {
+    isAdmin: true
+});
+
+Anyone can modify client-side code.
+
+Always validate permissions on the server.
+
+15. Names are just strings
+
+socket.emit("chat");
+
+and
+
+socket.on("chat");
+
+must match exactly.
+
+These won't communicate:
+
+socket.emit("chat");
+socket.on("Chat");
+
+Event names are case-sensitive.
+
+Reconnection Timeline
+Client Connected
+        │
+        ▼
+socket.id = abc123
+        │
+        ▼
+Network Lost
+        │
+        ▼
+disconnect
+        │
+        ▼
+Socket.IO retries
+        │
+        ▼
+connect
+        │
+        ▼
+socket.id = xyz789
+        │
+        ▼
+Join rooms again
+Authenticate again (if needed)
+Resume normal communication
+
+================================================= 
+Connection lifecycle events
+| Event           | Client/Server | Triggered By        | Purpose                              |
+| --------------- | ------------- | ------------------- | ------------------------------------ |
+| `connection`    | Server        | New client connects | Create a socket for the client       |
+| `connect`       | Client        | Connected to server | Connection established               |
+| `disconnect`    | Both          | Connection closed   | Cleanup resources                    |
+| `connect_error` | Client        | Connection failed   | Handle authentication/network errors |
+| `error`         | Both          | Socket error        | Handle socket-level errors           |
+
+Client → Server Communication
+| Client Code                   | Server Code                          | Description            |
+| ----------------------------- | ------------------------------------ | ---------------------- |
+| `socket.emit("chat", msg)`    | `socket.on("chat", handler)`         | Send a chat message    |
+| `socket.emit("typing")`       | `socket.on("typing", handler)`       | Notify typing          |
+| `socket.emit("join", room)`   | `socket.on("join", handler)`         | Join a room            |
+| `socket.emit("leave", room)`  | `socket.on("leave", handler)`        | Leave a room           |
+| `socket.emit("login", user)`  | `socket.on("login", handler)`        | Send login information |
+| `socket.emit("notification")` | `socket.on("notification", handler)` | Trigger notification   |
+
+
+Server client common
+| Server Code                       | Client Code                     | Description                    |
+| --------------------------------- | ------------------------------- | ------------------------------ |
+| `socket.emit("welcome")`          | `socket.on("welcome", handler)` | Send to one client             |
+| `io.emit("chat")`                 | `socket.on("chat", handler)`    | Send to all clients            |
+| `socket.broadcast.emit("typing")` | `socket.on("typing", handler)`  | Send to everyone except sender |
+| `io.to(room).emit("chat")`        | `socket.on("chat", handler)`    | Send to a room                 |
+| `socket.emit("error")`            | `socket.on("error", handler)`   | Notify client of an error      |
+
+
+Built-in Server Events
+| Event           | When it Fires        |
+| --------------- | -------------------- |
+| `connection`    | Client connected     |
+| `disconnect`    | Client disconnected  |
+| `disconnecting` | Before leaving rooms |
+| `error`         | Socket error         |
+
+
+Built-in Client Events
+| Event           | When it Fires          |
+| --------------- | ---------------------- |
+| `connect`       | Connected successfully |
+| `disconnect`    | Connection lost        |
+| `connect_error` | Failed to connect      |
+| `error`         | Socket error           |
+
+Broadcasting Methods (Server)
+| Method                    | Who Receives It?                 |
+| ------------------------- | -------------------------------- |
+| `socket.emit()`           | Current client only              |
+| `socket.broadcast.emit()` | Everyone except current client   |
+| `io.emit()`               | Everyone including sender        |
+| `io.to(room).emit()`      | Everyone in a room               |
+| `socket.to(room).emit()`  | Everyone in a room except sender |
+
+Room methods
+| Method               | Description                 |
+| -------------------- | --------------------------- |
+| `socket.join(room)`  | Join a room                 |
+| `socket.leave(room)` | Leave a room                |
+| `io.to(room).emit()` | Send to a room              |
+| `socket.rooms`       | Rooms the socket belongs to |
+
+Acknowledgement (Request–Response)
+
+Client:
+
+socket.emit("save", data, (response) => {
+    console.log(response);
+});
+
+Server:
+
+socket.on("save", (data, callback) => {
+    callback({ success: true });
+});
+
+event Flow
+==========
+
+             CLIENT                          SERVER
+             ------                          ------
+
+socket = io()
+        ------------------------------->  io.on("connection")
+
+socket.on("connect")
+<------------------------------- Connection Established
+
+socket.emit("chat", msg)
+        ------------------------------->  socket.on("chat")
+
+socket.emit("typing")
+        ------------------------------->  socket.on("typing")
+
+<------------------------------- socket.emit("welcome")
+
+socket.on("welcome")
+
+<------------------------------- io.emit("notification")
+
+socket.on("notification")
+
+Network Lost
+        XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+socket.on("disconnect")
+
+Reconnect
+
+socket.on("connect")
+        ------------------------------->  io.on("connection")
+
+
+
+| Object   | Available Where | Purpose                 | Common Methods                                            |
+| -------- | --------------- | ----------------------- | --------------------------------------------------------- |
+| `io`     | Server          | Entire Socket.IO server | `emit()`, `to()`, `of()`, `use()`                         |
+| `socket` | Server          | One connected client    | `emit()`, `on()`, `join()`, `leave()`, `broadcast.emit()` |
+| `socket` | Client          | Client's connection     | `emit()`, `on()`, `disconnect()`                          |

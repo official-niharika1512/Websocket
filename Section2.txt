@@ -1,0 +1,881 @@
+Networking 101
+
+Think of networking like sending packages through a postal system.
+
+Your computer = Sender
+Server = Receiver
+Internet = Roads
+Routers = Traffic intersections
+Packets = Individual packages
+Your Laptop
+     │
+ WiFi Router
+     │
+ ISP
+     │
+Internet
+     │
+Cloud Server
+
+Every message you send is broken into packets.
+
+Example:
+
+Hello World!
+
+becomes
+
+Packet 1 -> Hel
+Packet 2 -> lo
+Packet 3 -> Wor
+Packet 4 -> ld!
+
+These packets travel independently across the internet.
+
+What is a Network?
+
+A network is simply computers connected together.
+
+Examples
+
+Laptop ----- Router ----- Internet ----- Server
+
+or
+
+Phone
+   \
+Laptop ---- WiFi Router
+   /
+Tablet
+IP Address
+
+Every device needs an address.
+
+Example
+
+192.168.1.5
+
+or
+
+142.250.183.14
+
+Like a house address:
+
+House
+↓
+
+221B Baker Street
+
+Computer
+
+IP Address
+↓
+142.250.183.14
+
+Without an IP, data doesn't know where to go.
+
+Domain Name
+
+Humans remember
+
+google.com
+
+Computers use
+
+142.250.183.14
+
+DNS converts
+
+google.com
+↓
+
+142.250.183.14
+
+Think of DNS as the internet's phone book.
+
+Ports
+
+An IP identifies the computer.
+A port identifies the application on that computer.
+
+Example
+
+Computer
+192.168.1.10
+
+Ports
+
+22  -> SSH
+80  -> HTTP
+443 -> HTTPS
+3306 -> MySQL
+5432 -> PostgreSQL
+6379 -> Redis
+3000 -> React Dev Server
+8080 -> Node App
+
+Analogy:
+
+Apartment Building
+
+Building Address
+↓
+
+IP Address
+
+Apartment Number
+↓
+Port
+
+Packet
+
+Large data is divided into packets.
+
+Image (10MB)
+
+↓
+
+Packet 1
+Packet 2
+Packet 3
+Packet 4
+...
+Packet 500
+
+Each packet contains
+
+Source IP
+Destination IP
+Source Port
+Destination Port
+Payload
+Sequence number (TCP)
+Routers
+
+Routers decide where packets go.
+
+You
+
+↓
+Router A
+↓
+Router B
+↓
+Router C
+↓
+Server
+
+Every router chooses the next hop.
+
+OSI Model
+
+The OSI model has 7 layers, but in web development you'll mostly work with the top few.
+
+Layer	Purpose	Example
+7	    Application	HTTP, HTTPS, WebSocket, DNS
+6	    Presentation	Encryption, Compression
+5	    Session	Sessions
+4	    Transport	TCP, UDP
+3	    Network	IP
+2	    Data Link	Ethernet, WiFi
+1	    Physical	Cable, Fiber, Radio
+
+For web developers, the practical stack is:
+
+Application → HTTP/WebSocket
+Transport   → TCP/UDP
+Internet    → IP
+Link        → Ethernet/Wi-Fi
+
+TCP vs UDP
+
+The Transport layer provides two major protocols:
+
+TCP (Transmission Control Protocol)
+UDP (User Datagram Protocol)
+
+The key difference is reliability.
+
+TCP guarantees delivery.
+
+Imagine sending important documents.
+
+You
+
+↓
+
+Packet 1
+↓
+Received ✔
+↓
+Packet 2
+↓
+Received ✔
+↓
+Packet 3
+↓
+Lost
+↓
+Send Again
+↓
+Received ✔
+
+TCP provides:
+
+Connection-oriented communication
+Reliable delivery
+Packet ordering
+Error detection
+Retransmission of lost packets
+Flow control
+Congestion control
+TCP Handshake
+
+Before data is sent, both sides establish a connection using the three-way handshake.
+
+Client               Server
+
+SYN ------------------>
+
+<------------------ SYN + ACK
+
+ACK ------------------>
+
+Only after this handshake does data transfer begin.
+
+Sequence Numbers
+
+Suppose packets arrive out of order.
+
+Sent
+
+1
+2
+3
+4
+
+Received
+
+1
+4
+2
+3
+
+TCP reorders them.
+
+Final result
+
+1
+2
+3
+4
+
+Applications receive data in the correct order.
+
+Acknowledgements (ACK)
+
+Each received packet is acknowledged.
+
+Packet 1
+
+↓
+
+ACK
+
+Packet 2
+
+↓
+
+ACK
+
+Packet 3
+
+↓
+
+ACK
+
+If an ACK doesn't arrive within a timeout, TCP assumes the packet was lost and retransmits it.
+
+Retransmission
+Packet 1 ✔
+
+Packet 2 ❌
+
+Packet 3 ✔
+
+TCP notices Packet 2 is missing and sends it again before delivering the complete data stream to the application.
+
+Flow Control
+
+If the receiver is slower than the sender, TCP prevents the sender from overwhelming it.
+
+Sender
+↓↓↓↓↓↓↓↓
+
+Receiver
+↓↓
+
+The receiver advertises how much data it can currently accept (its receive window).
+
+Congestion Control
+
+TCP also avoids flooding the network itself.
+
+If congestion is detected (e.g., through packet loss or delays), TCP reduces its sending rate and gradually increases it again when conditions improve.
+
+UDP
+
+UDP is much simpler.
+
+Packet 1
+
+↓
+
+Packet 2
+
+↓
+
+Packet 3
+
+↓
+
+Packet 4
+
+No connection setup.
+No acknowledgements.
+No retransmissions.
+No ordering guarantees.
+
+If a packet is lost, it's simply gone.
+
+Why use UDP then?
+
+Because it's fast and has very little overhead.
+
+Examples:
+
+Live video streaming
+Online gaming
+Voice calls (VoIP)
+DNS queries
+IoT devices
+
+For a live football match, losing one video frame is usually better than waiting for it to be resent.
+
+TCP vs UDP Comparison
+| Feature          | TCP           | UDP          |
+| ---------------- | ------------- | ------------ |
+| Connection       | Yes           | No           |
+| Reliable         | Yes           | No           |
+| Ordered delivery | Yes           | No           |
+| Error recovery   | Yes           | No           |
+| Retransmission   | Yes           | No           |
+| Speed            | Slower        | Faster       |
+| Overhead         | Higher        | Lower        |
+| Streaming        | Less suitable | Excellent    |
+| File transfer    | Excellent     | Not suitable |
+| Web browsing     | Yes           | No           |
+
+Which protocols use TCP?
+| Protocol   | Transport |
+| ---------- | --------- |
+| HTTP       | TCP       |
+| HTTPS      | TCP       |
+| WebSocket  | TCP       |
+| FTP        | TCP       |
+| SSH        | TCP       |
+| SMTP       | TCP       |
+| MySQL      | TCP       |
+| PostgreSQL | TCP       |
+
+Which protocols use UDP?
+| Protocol              | Transport |
+| --------------------- | --------- |
+| DNS (most queries)    | UDP       |
+| DHCP                  | UDP       |
+| NTP                   | UDP       |
+| RTP (media streaming) | UDP       |
+| VoIP                  | UDP       |
+| Online gaming         | UDP       |
+
+Where does HTTP fit?
+
+When you open https://example.com:
+
+DNS resolves the domain to an IP address (usually over UDP).
+TCP establishes a connection with the server.
+TLS performs encryption negotiation (for HTTPS).
+HTTP messages are exchanged over that secure TCP connection.
+
+So the stack looks like:
+
+Application : HTTP / HTTPS
+Security    : TLS (HTTPS only)
+Transport   : TCP
+Network     : IP
+Link        : Ethernet / Wi-Fi
+Physical    : Cable / Fiber / Radio
+
+Why WebSocket uses TCP
+
+WebSocket applications (chat, collaborative editing, stock prices) require:
+
+Messages to arrive in order.
+Reliable delivery.
+Long-lived connections.
+
+TCP provides those guarantees, so WebSocket is built on top of TCP after starting as an HTTP connection.
+
+Mental model
+
+Think of the layers like mailing a package:
+
+Application (HTTP/WebSocket)
+        │
+Transport (TCP/UDP)
+        │
+Network (IP)
+        │
+Data Link (Wi-Fi/Ethernet)
+        │
+Physical (Cables, Fiber, Radio)
+HTTP/WebSocket define what is being communicated.
+TCP/UDP define how it's transported.
+IP decides where it should go.
+Ethernet/Wi-Fi move it across the local network.
+Physical media carry the electrical, optical, or radio signals.
+
+User types:
+https://example.com
+        │
+        ▼
+DNS resolves the domain → IP
+        │
+        ▼
+TCP establishes a connection
+        │
+        ▼
+TLS secures the connection (HTTPS)
+        │
+        ▼
+HTTP request is sent
+        │
+        ▼
+Server processes the request
+        │
+        ▼
+HTTP response is returned
+        │
+        ▼
+Browser renders the page
+
+For WebSocket applications, after the initial HTTP request:
+HTTP Upgrade
+        │
+        ▼
+Persistent WebSocket Connection
+        │
+        ▼
+Client ⇄ Server exchange messages in real time
+
+
+| Feature                         | HTTP                                    | WebSocket                 |
+| ------------------------------- | --------------------------------------- | ------------------------- |
+| Communication                   | Request → Response                      | Two-way (Full Duplex)     |
+| Connection                      | Usually short-lived (can be kept alive) | Long-lived                |
+| Who can initiate communication? | Client only                             | Client and Server         |
+| Real-time                       | No                                      | Yes                       |
+| Uses TCP?                       | ✅ Yes                                   | ✅ Yes                     |
+| Starts with HTTP?               | Yes                                     | Yes (Upgrade request)     |
+| Typical Use                     | REST APIs, websites                     | Chat, live updates, games |
+
+
+When should you use which?
+Use HTTP when:
+Fetching data
+Creating resources
+Updating records
+Deleting records
+Authentication
+Payments
+File uploads/downloads
+
+Examples:
+
+GET /products
+POST /orders
+PUT /users/1
+DELETE /comments/10
+Use WebSocket when:
+Messages arrive continuously.
+The server needs to notify clients immediately.
+Low latency is important.
+Communication is frequent and ongoing.
+
+Examples:
+
+WhatsApp
+Slack
+Google Docs collaboration
+Trading platforms
+Live score applications
+Can they be used together?
+
+Absolutely. In fact, most modern applications use both.
+
+Example: an e-commerce application
+
+                 User opens website
+                        │
+                        ▼
+                HTTP → Load HTML/CSS/JS
+                        │
+                        ▼
+            HTTP → Fetch products and user profile
+                        │
+                        ▼
+      WebSocket → Live order status updates
+                        │
+                        ▼
+      WebSocket → Notifications ("Your order is shipped")
+
+======================== Native Websocket =========================================
+
+What is Native WebSocket?
+
+Native WebSocket is a standardized browser API (part of HTML5) that lets JavaScript 
+open a persistent TCP connection to a server.
+
+const socket = new WebSocket("ws://localhost:8080");
+
+The browser already knows how to speak the WebSocket protocol—no extra 
+libraries are required.
+
+How does it work?
+
+Unlike HTTP, a WebSocket starts as an HTTP request.
+
+Step 1: Browser sends HTTP Upgrade Request
+GET /chat HTTP/1.1
+Host: localhost:8080
+Connection: Upgrade
+Upgrade: websocket
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Key: abc123...
+
+Notice these important headers:
+
+Connection: Upgrade
+Upgrade: websocket
+
+The browser is saying:
+
+"Let's stop using HTTP after this request and switch to the WebSocket protocol."
+
+Step 2: Server accepts
+
+If the server supports WebSockets, it responds:
+
+HTTP/1.1 101 Switching Protocols
+
+Connection: Upgrade
+Upgrade: websocket
+
+101 Switching Protocols means:
+
+"I agree. From now on, we'll communicate using WebSocket."
+
+Step 3: HTTP disappears
+
+After the upgrade:
+
+Browser
+      │
+HTTP Request
+      │
+HTTP Response (101)
+      ▼
+WebSocket Connection
+
+No more HTTP requests or responses are exchanged for that connection.
+
+The TCP connection remains open until one side closes it.
+
+Sending data
+
+Client:
+
+socket.send("Hello Server");
+
+Server receives:
+
+Hello Server
+
+Server sends:
+
+Hello Browser
+
+Browser receives:
+
+socket.onmessage = (event) => {
+    console.log(event.data);
+};
+
+Unlike HTTP, both sides can send data whenever they want.
+
+WebSocket Lifecycle
+Browser
+
+↓
+
+new WebSocket()
+
+↓
+
+TCP Handshake
+
+↓
+
+HTTP Upgrade
+
+↓
+
+101 Switching Protocols
+
+↓
+
+WebSocket Open
+
+↓
+
+Send Messages
+
+↓
+
+Receive Messages
+
+↓
+
+Close
+Browser API
+
+Creating a connection:
+
+const socket = new WebSocket("ws://localhost:8080");
+Connection established
+socket.onopen = () => {
+    console.log("Connected");
+};
+Receiving messages
+socket.onmessage = (event) => {
+    console.log(event.data);
+};
+Sending messages
+socket.send("Hello");
+Handling errors
+socket.onerror = (error) => {
+    console.log(error);
+};
+Connection closed
+socket.onclose = () => {
+    console.log("Disconnected");
+};
+Complete Example
+Browser
+const socket = new WebSocket("ws://localhost:8080");
+
+socket.onopen = () => {
+    console.log("Connected");
+
+    socket.send("Hello Server");
+};
+
+socket.onmessage = (event) => {
+    console.log(event.data);
+};
+
+Node.js Server
+const WebSocket = require("ws");
+
+const server = new WebSocket.Server({
+    port: 8080
+});
+
+server.on("connection", (socket) => {
+
+    console.log("Client connected");
+
+    socket.on("message", (message) => {
+        console.log(message.toString());
+
+        socket.send("Hello Client");
+    });
+
+});
+Data Flow
+Browser
+
+send("Hello")
+
+↓
+
+TCP
+
+↓
+
+Server
+
+↓
+
+socket.on("message")
+
+↓
+
+socket.send("Hello Client")
+
+↓
+
+Browser
+
+onmessage
+Why is it fast?
+
+With HTTP:
+
+TCP
+
+↓
+
+HTTP Request
+
+↓
+
+HTTP Headers
+
+↓
+
+Server
+
+↓
+
+HTTP Response
+
+↓
+
+Headers Again
+
+Every request carries HTTP metadata.
+
+With WebSocket:
+
+Open Connection
+
+↓
+
+Message
+
+↓
+
+Message
+
+↓
+
+Message
+
+↓
+
+Message
+
+The connection is reused, and each message is sent in a lightweight WebSocket frame, so there's much less overhead.
+
+What does the server actually receive?
+
+Suppose you send:
+
+socket.send("Hello");
+
+The browser doesn't send the string directly over TCP.
+
+Instead, it packages it into a WebSocket frame, which contains:
+
+FIN bit (is this the end of the message?)
+Opcode (text, binary, ping, pong, close)
+Payload length
+Masking key (browser → server)
+Payload (your actual data)
+
+Conceptually:
+
++---------------------------+
+| Frame Header              |
+|---------------------------|
+| Payload: "Hello"          |
++---------------------------+
+
+The server decodes the frame and gives your application "Hello".
+
+Why isn't WebSocket just raw TCP?
+
+Browsers intentionally do not expose raw TCP sockets to web pages because that would allow websites to connect to arbitrary machines and protocols on your network, creating major security risks.
+
+Instead, browsers expose:
+
+HTTP
+HTTPS
+WebSocket
+
+These protocols include security rules such as origin checks and a well-defined handshake.
+
+Native WebSocket Limitations
+
+Compared with Socket.IO:
+
+❌ No automatic reconnection
+
+socket.onclose = () => {
+    // You must reconnect manually
+};
+
+❌ No rooms
+
+❌ No namespaces
+
+❌ No broadcasting
+
+❌ No event names
+
+With native WebSocket, if you want different message types, you typically send JSON:
+
+socket.send(JSON.stringify({
+    type: "chat",
+    message: "Hello"
+}));
+
+Server:
+
+socket.on("message", (data) => {
+    const message = JSON.parse(data);
+
+    switch (message.type) {
+        case "chat":
+            // Handle chat
+            break;
+        case "typing":
+            // Handle typing indicator
+            break;
+    }
+});
+
+Socket.IO simplifies this with named events (socket.emit("chat", ...)).
+
+Where Native WebSocket is Used
+
+Many applications use native WebSockets directly when they want a lightweight, standards-based solution:
+
+Live dashboards
+Chat applications
+Stock market feeds
+Multiplayer games
+IoT monitoring
+Collaborative editing
+Cryptocurrency exchanges

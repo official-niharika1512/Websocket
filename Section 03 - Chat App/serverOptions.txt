@@ -1,0 +1,311 @@
+
+const { Server } = require("socket.io");
+
+const io = new Server(httpServer, {
+    // options
+});
+
+| Option                    | Default                   | Purpose                                            |
+| ------------------------- | ------------------------- | -------------------------------------------------- |
+| `cors`                    | `{}`                      | Allow browser clients from other origins           |
+| `path`                    | `/socket.io`              | URL path used by Socket.IO                         |
+| `serveClient`             | `true`                    | Serve the Socket.IO client library                 |
+| `transports`              | `["polling","websocket"]` | Allowed transport mechanisms                       |
+| `allowUpgrades`           | `true`                    | Allow polling → WebSocket upgrade                  |
+| `pingInterval`            | `25000 ms`                | How often server pings clients                     |
+| `pingTimeout`             | `20000 ms`                | How long to wait for pong                          |
+| `maxHttpBufferSize`       | `1 MB`                    | Maximum message size                               |
+| `connectionStateRecovery` | Disabled                  | Recover missed packets after temporary disconnects |
+
+1. CORS (Most Common)
+
+Without it, browsers block connections from different origins.
+
+const io = new Server(server, {
+    cors: {
+        origin: "http://localhost:3000",
+        methods: ["GET", "POST"]
+    }
+});
+
+Allow multiple origins:
+
+cors: {
+    origin: [
+        "http://localhost:3000",
+        "https://example.com"
+    ]
+}
+
+Allow all (development only):
+
+cors: {
+    origin: "*"
+}
+
+2. Path
+
+Default:
+
+/socket.io/
+
+Client:
+
+const socket = io("http://localhost:8000");
+
+Internally:
+
+http://localhost:8000/socket.io/
+
+Custom path:
+
+const io = new Server(server, {
+    path: "/chat"
+});
+
+Client:
+
+const socket = io("http://localhost:8000", {
+    path: "/chat"
+});
+
+3. serveClient
+
+Older Socket.IO versions could automatically serve:
+
+<script src="/socket.io/socket.io.js"></script>
+
+Disable it:
+
+const io = new Server(server, {
+    serveClient: false
+});
+
+Useful when your client is bundled with React/Vite/Webpack.
+
+4. transports
+
+Allowed transport types.
+
+Default:
+
+transports: [
+    "polling",
+    "websocket"
+]
+
+Flow:
+
+Client
+
+↓
+
+HTTP Polling
+
+↓
+
+Upgrade
+
+↓
+
+WebSocket
+
+Force WebSocket only:
+
+const io = new Server(server, {
+    transports: ["websocket"]
+});
+
+Useful when you know every client supports WebSockets.
+
+5. allowUpgrades
+
+Default:
+
+allowUpgrades: true
+
+Meaning:
+
+Polling
+
+↓
+
+Upgrade
+
+↓
+
+WebSocket
+
+Disable:
+
+allowUpgrades: false
+
+Clients remain on polling.
+
+6. pingInterval
+
+Socket.IO periodically checks whether clients are still alive.
+
+Default:
+
+25000 ms
+
+Every 25 seconds:
+
+Server
+
+↓
+
+PING
+
+↓
+
+Client
+
+↓
+
+PONG
+
+Configure:
+
+const io = new Server(server, {
+    pingInterval: 10000
+});
+7. pingTimeout
+
+How long the server waits for a pong.
+
+Default:
+
+20000 ms
+
+If no response:
+
+PING
+
+↓
+
+(no response)
+
+↓
+
+Disconnect
+
+Example:
+
+const io = new Server(server, {
+    pingTimeout: 5000
+});
+8. maxHttpBufferSize
+
+Maximum message size.
+
+Default:
+
+1 MB
+
+Increase:
+
+const io = new Server(server, {
+    maxHttpBufferSize: 10e6
+});
+
+Allows messages up to roughly 10 MB.
+
+9. connectionStateRecovery (Socket.IO v4)
+
+One of the newer features.
+
+const io = new Server(server, {
+    connectionStateRecovery: {}
+});
+
+Suppose:
+
+Connected
+
+↓
+
+Internet Lost (3 sec)
+
+↓
+
+Reconnect
+
+Instead of losing events:
+
+Missed Messages
+
+↓
+
+Recovered
+
+This is useful for chat or notification applications where temporary disconnects shouldn't cause lost updates.
+
+10. allowRequest
+
+Validate a connection before accepting it.
+
+const io = new Server(server, {
+    allowRequest: (req, callback) => {
+
+        const allowed = true;
+
+        callback(null, allowed);
+
+    }
+});
+
+Useful for:
+
+IP filtering
+Custom authentication
+Rate limiting
+
+11. cookie
+
+Configure the cookie used during the handshake.
+
+const io = new Server(server, {
+    cookie: {
+        name: "session",
+        httpOnly: true
+    }
+});
+Complete Example
+const { Server } = require("socket.io");
+
+const io = new Server(server, {
+
+    cors: {
+        origin: "http://localhost:3000"
+    },
+
+    path: "/socket",
+
+    transports: [
+        "websocket"
+    ],
+
+    pingInterval: 15000,
+
+    pingTimeout: 5000
+
+});
+Client Matching Options
+
+Some server options must match on the client.
+
+Server:
+
+const io = new Server(server, {
+    path: "/chat"
+});
+
+Client:
+
+const socket = io("http://localhost:8000", {
+    path: "/chat"
+});
+
+If the paths differ, the client won't connect.

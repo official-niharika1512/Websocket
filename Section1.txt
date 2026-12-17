@@ -1,0 +1,47 @@
+A WebSocket is a communication protocol that allows a client (such as a web browser) and a server to maintain a persistent, two-way (full-duplex) connection. Once connected, either side can send data at any time without repeatedly opening new HTTP requests.
+
+How it works
+Client sends an HTTP request asking to upgrade to a WebSocket connection.
+Server accepts the upgrade.
+The HTTP connection becomes a WebSocket connection.
+Both client and server can now exchange messages instantly until one side closes the connection.
+Browser                  Server
+   | ---- HTTP Upgrade ---> |
+   | <--- 101 Switching ----|
+   |=========================|
+   | <---> WebSocket Data <---> |
+   |=========================|
+Why use WebSockets?
+
+Traditional HTTP works like this:
+
+Client --> Request --> Server
+Client <-- Response <-- Server
+
+If the server has new data, it cannot send it until the client asks again.
+
+With WebSockets:
+
+Client <====================> Server
+        Two-way communication
+
+The server can push updates immediately without waiting for another request.
+
+Common use cases
+💬 Chat applications (WhatsApp Web, Slack)
+📈 Live stock prices
+🎮 Multiplayer games
+📊 Real-time dashboards
+🔔 Notifications
+📍 Live location tracking
+🎥 Collaborative editing (Google Docs)
+
+| Feature       | HTTP                            | WebSocket                             |
+| ------------- | ------------------------------- | ------------------------------------- |
+| Connection    | New connection for each request | One persistent connection             |
+| Communication | Client → Server                 | Client ↔ Server                       |
+| Real-time     | No (requires polling)           | Yes                                   |
+| Overhead      | Higher                          | Lower after connection is established |
+| Best for      | Web pages, APIs                 | Live applications                     |
+
+A WebSocket is like an always-open phone call between a client and a server, whereas HTTP is like sending individual letters—each request requires a new exchange.

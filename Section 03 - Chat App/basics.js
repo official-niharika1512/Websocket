@@ -5,7 +5,7 @@ const socketio = require('socket.io')
 
 app.use(express.static(__dirname + '/public'));
 
-const expressServer = app.listen(8000);
+const expressServer = app.listen(8000); // It actually returns Node's HTTP Server object.
 const io = socketio(expressServer)
 
 io.on('connection',(socket)=>{
